@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Block forbidden paths and credential shapes in staged additions.
+set -euo pipefail
+
+hook_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "pre-commit: python3 not found; refusing to commit unchecked." >&2
+  exit 1
+fi
+
+exec python3 -I "$hook_dir/scan_staged.py"
