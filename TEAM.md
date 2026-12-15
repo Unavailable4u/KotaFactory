@@ -5,7 +5,7 @@ Fill this in on day 0 (commit it yourselves).
 | | Member A (Platform / "engine room") | Member B (Factory / "design room") |
 |---|---|---|
 | Name |S.M. Shuaib Islam Sayad |Khandakar Ajmal Mahtab |
-| Git name and email used for commits |Unavailable4u <sayadssb@gmail.com> |ajmal-mahtab |
+| Git name and email used for commits |Unavailable4u <sayadssb@gmail.com> |Khandakar Ajmal Mahtab <ajmalmahtabrizvi@gmail.com> |
 | GitHub user |Unavailable4u |ajmal-mahtab |
 | Machine | Run host (final run happens here) | Reviewer / second machine |
 
