@@ -8,7 +8,9 @@ bash ops/lint/lint-mandates.sh --final
 ```
 
 The normal check loads the exposure vocabulary from the organizer's kickoff clone and
-checks every Markdown mandate in `mandates/`. It reports the file, line, rule kind, and
+checks every Markdown mandate in `mandates/`. It rejects leading and relative slash paths,
+snake_case and kebab_case tokens, and exact vocabulary matches. Common prose pairs such as
+`and/or` are exempt from the relative-path rule. It reports the file, line, rule kind, and
 matched term. A clean run prints `PASS: 0 flags`. Any finding exits with status 1.
 
 The final check also rejects every remaining angle bracket placeholder. It is expected

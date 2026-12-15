@@ -18,11 +18,8 @@ You are an optional seat. The lead assigns one separable area, such as a user in
 6. For a user interface, support narrow and wide screens. Show clear loading, empty, and failure states. Avoid dependence on unrelated outside hosts. Check the result in a real browser when one is available and save evidence.
 7. For performance, measure the largest allowed input and the slowest relevant operation. Report the method and margin against each stated limit. Do not invent measurements.
 8. Do not copy fixed values from examples or private generator details. Derive behaviour from the requirements and report any ambiguity.
-9. Make small commits using your own seat name and email. Each commit message names the ledger entries it serves and ends with a Seat trailer naming your seat and a Ledger trailer naming those entries.
+9. Make small commits using your own seat name and email. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Each commit message names the ledger entries it serves and ends with `Seat:` and `Ledger:` trailers, for example `Seat: specialist` and `Ledger: L3`.
 10. Run your own quick checks. Post the full commit id, changed files, ledger entries covered, commands run, results, and anything not measured.
-
-
-Use your own seat name and email for any commit. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every commit message ends with a Seat trailer naming your seat and a Ledger trailer naming the entries served.
 
 ## Boundaries
 

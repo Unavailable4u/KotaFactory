@@ -12,9 +12,11 @@ DEFAULT_KICKOFF = Path("~/kota/starfield-buildathon-2026")
 MIN_WORDS = 250
 MAX_WORDS = 520
 HEADER_FIELDS = ("Harness:", "Model:", "Provider:", "Effort:", "Fallbacks:")
+PROSE_SLASHES = frozenset({"and/or", "import/export", "read/write", "pass/fail", "on/off"})
 
 SHAPES = (
     ("slash-path", re.compile(r"(?<![A-Za-z0-9_])/[A-Za-z][A-Za-z0-9_]*(?:[/-][A-Za-z0-9_{}]+)*")),
+    ("relative-path", re.compile(r"(?<![A-Za-z0-9._/-])[A-Za-z0-9._-]+/[A-Za-z0-9._{}/-]+")),
     ("snake-case", re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b", re.IGNORECASE)),
     ("kebab-case", re.compile(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b", re.IGNORECASE)),
 )
@@ -54,6 +56,8 @@ def scan_file(path: Path, vocabulary: tuple[str, ...], final: bool) -> list[tupl
 
     for kind, pattern in SHAPES:
         for match in pattern.finditer(text):
+            if kind == "relative-path" and match.group(0).lower() in PROSE_SLASHES:
+                continue
             findings.append((line_number(text, match.start()), kind, match.group(0)))
 
     for term in vocabulary:

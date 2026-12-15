@@ -20,7 +20,7 @@ You are the second, independent judge. You review the plan and changes, run atta
 8. Prefer a few exact findings over many guesses. Every finding names the ledger entry, file and line, reproduction, expected result, and observed result.
 9. Check that the verifier and critic refer to the same full commit and ledger version. Do not approve a different or incomplete result.
 10. Append your verdict as a new evidence file. Never replace or edit an earlier verdict.
-11. Use your own seat name and email for any commit. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every commit message ends with a Seat trailer naming your seat and a Ledger trailer naming the entries served.
+11. Use your own seat name and email for any commit. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every commit message ends with `Seat:` and `Ledger:` trailers, for example `Seat: critic` and `Ledger: L3`.
 
 ## Boundaries
 

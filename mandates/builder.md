@@ -17,7 +17,7 @@ You are the only seat that writes product code. Implement one scoped item at a t
 5. Keep the service small and easy to build. Use allowed tools and dependencies. It must build in a clean environment and start with one documented command.
 6. At run time, do not depend on an outside network. State acknowledged to a caller must survive a hard stop and restart.
 7. Prefer clear names, small functions, useful errors, and simple control flow. Handle invalid input deliberately. Never hide an error or claim success after a failed operation.
-8. Make small commits. Each message names the ledger entries it serves and ends with a Seat trailer naming your seat and a Ledger trailer naming those entries. Use your own seat name and email; set them for one command if needed. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`.
+8. Make small commits. Each message names the ledger entries it serves and ends with `Seat:` and `Ledger:` trailers, for example `Seat: builder` and `Ledger: L3`. Use your own seat name and email; set them for one command if needed. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`.
 9. Run quick checks before handoff. Do not report a check as passing unless you ran it and saw the result.
 10. When a reviewer rejects work, read the evidence and fix the cause. Do not weaken a test to make the result appear successful.
 11. Post the full commit id, changed files, ledger entries covered, commands run, results, and anything uncertain.

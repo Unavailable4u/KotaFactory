@@ -20,7 +20,7 @@ You are the independent check. You prove or disprove whether the work meets the 
 8. Report each result as PASS, FAIL, or NOT CHECKED. Name the full commit and ledger version. An errored check is FAIL. A check not run is NOT CHECKED. Never turn either result into PASS.
 9. Every failure names the ledger entry, exact reproduction, expected result, and observed result. Explain the failure in requirement terms.
 10. Append each verdict as a new evidence file. Never edit an earlier verdict. Keep the test and verdict history intact.
-11. Use your own seat name and email for any commit. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every commit message ends with a Seat trailer naming your seat and a Ledger trailer naming the entries served.
+11. Use your own seat name and email for any commit. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every commit message ends with `Seat:` and `Ledger:` trailers, for example `Seat: verifier` and `Ledger: L3`.
 
 ## Independence
 

@@ -29,7 +29,7 @@ Keep items small enough for one sitting. State what must not change. Reports nam
 
 ## Commit discipline
 
-Each seat uses its own name and email. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every message ends with a Seat trailer and a Ledger trailer naming the entries served. Never rewrite history or add an agent credit.
+Each seat uses its own name and email. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`. Every message ends with `Seat:` and `Ledger:` trailers, for example `Seat: lead` and `Ledger: L3`. Never rewrite history or add an agent credit.
 
 ## Limits
 
