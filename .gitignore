@@ -1,0 +1,21 @@
+# secrets and local state: never commit
+vault/
+secrets/
+*.env
+!.env.example
+*.pem
+.venv*/
+__pycache__/
+*.pyc
+node_modules/
+
+# generated outputs
+patches/out/*
+!patches/out/.gitkeep
+runs/*
+!runs/.gitkeep
+*.log
+
+# downloaded room logs belong to a run's result repository, not this repository
+room*.json
+usage.json
