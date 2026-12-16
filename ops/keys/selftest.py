@@ -73,7 +73,7 @@ class Fake(BaseHTTPRequestHandler):
             return self.reply(404, {"error": {"message": "The model `" + model + "` does not exist"}})
         if provider == "groq" and est_tokens > 8000:
             return self.reply(413, {"error": {"message": f"Request too large for model `{model}` in organization "
-                                              f"org_x service tier on_demand on tokens per minute (TPM): "
+                                              f"org_01abcdefghjkmnpqrstvwxyz service tier on_demand on tokens per minute (TPM): "
                                               f"Limit 8000, Requested {est_tokens}, please reduce your message size"}})
         if provider == "cloudflare" and est_tokens > 24000:
             return self.reply(400, {"errors": [{"message": "This model's maximum context length is 24000 tokens"}]})
@@ -204,6 +204,8 @@ def main() -> int:
         leaked = [v for v in secrets.values() if v in blob]
         check(not leaked, "no key value and no account id in stdout, stderr, report or JSON", failures)
         check("Bearer " not in md, "no Authorization text in the report", failures)
+        check("org_01abcdefghjkmnpqrstvwxyz" not in md and "org_[redacted]" in md,
+              "organisation id from an error message is redacted", failures)
         check(oct(out_json.stat().st_mode & 0o777) == "0o600", "JSON written with mode 600", failures)
         check("Invalid API key" in md, "error text is kept in the report (key inside it removed)", failures)
 

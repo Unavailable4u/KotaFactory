@@ -55,6 +55,7 @@ class Redactor:
         (re.compile(r"\bAIza[0-9A-Za-z_-]{20,}"), "[redacted]"),
         (re.compile(r"\bAQ\.[0-9A-Za-z_.-]{16,}"), "[redacted]"),
         (re.compile(r"\b[0-9a-f]{32}\b"), "[redacted-id]"),
+        (re.compile(r"\borg_[0-9A-Za-z]{8,}"), "org_[redacted]"),
         (re.compile(r"(?i)\b(api[_-]?key|token|secret|password|authorization)(\"?\s*[:=]\s*\"?)[^\s\",}]{6,}"),
          r"\1\2[redacted]"),
     ]
