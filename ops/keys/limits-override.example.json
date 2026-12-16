@@ -1,0 +1,9 @@
+{
+  "_comment": "Copy to limits-override.json and fill in numbers you READ in the provider consoles. Not secrets. Names are model ids. 'pools' = how many separate Google Cloud projects (Gemini) or organisations your live keys belong to.",
+  "gemini": {
+    "gemini-flash-latest": {"rpd": 250, "pools": 3, "avg_request_tokens": 20000}
+  },
+  "groq": {
+    "llama-3.3-70b-versatile": {"tpd": 100000, "tpm": 6000, "scope": "organisation"}
+  }
+}
