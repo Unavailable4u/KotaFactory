@@ -113,11 +113,13 @@ sudo apt install ~/band-amd64.deb ~/jam-amd64.deb
 band-desktop
 ```
 
-3. Sign in. If no browser opens, try `export BROWSER=wslview` and start `band-desktop` again.
-   If the window stays blank, try `WEBKIT_DISABLE_DMABUF_RENDERER=1 band-desktop`.
+3. Sign in. If no browser opens, try `export BROWSER=wslview` and start Band again.
+   Start it with `GDK_BACKEND=x11 band-desktop`. If the window stays blank, run
+   `wsl --shutdown` in PowerShell and start again (the WebKit variables did not help us).
 4. In a second terminal: `band doctor`.
 5. Install and sign in OpenCode **in Ubuntu** (section 2):
-   `sudo apt install -y nodejs npm && sudo npm install -g opencode-ai`.
+   `npm install -g opencode-ai`. If that fails with EBADPLATFORM, use the workaround in
+   `wsl-notes.md` (`opencode-linux-x64` plus a link in `~/.local/bin`).
 6. Keep that terminal open. WSL can stop the distribution when nothing holds it.
 
 Working directory: `/home/<you>/kota-runs/spike/result`
