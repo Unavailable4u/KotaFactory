@@ -1,0 +1,48 @@
+// Seat configuration for OpenCode 1.19.x, one file per seat.
+// Rendered by ops/platform/render-opencode-config.sh: @@MODEL@@ and @@PORT@@ are filled in.
+// OpenCode reads JSONC, so the comments are fine. Key names were checked on 17 Dec 2026 with
+// `opencode debug config` on 1.19.6 and against https://opencode.ai/v1/docs/config and
+// https://opencode.ai/v1/docs/permissions (the "v1" pages; the pages without "v1" describe version 2,
+// which uses other key names and is NOT what we run).
+{
+  "$schema": "https://opencode.ai/config.json",
+  // A seat must not replace its own program in the middle of a run.
+  "autoupdate": false,
+  // Only the proxy. Without this, OpenCode's own free models appear in every model list, and a seat that
+  // picks one sends its traffic around the proxy (no usage log line, no fallback, no key protection).
+  "enabled_providers": ["kota"],
+  "provider": {
+    "kota": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Kota proxy",
+      "options": {
+        "baseURL": "http://127.0.0.1:@@PORT@@/v1",
+        // A public placeholder, not a secret. The real keys exist only inside the proxy.
+        "apiKey": "local-seat-key"
+      },
+      // The names are exactly what the proxy lists (docs/platform/proxy.md). The limits are the values
+      // already used by the gauntlet runs. Assumption: OpenCode only uses them to decide when to
+      // compact the conversation.
+      "models": {
+        "gemini-3.1-flash-lite": { "name": "gemini-3.1-flash-lite", "limit": { "context": 128000, "output": 8192 } },
+        "gemini-3.5-flash-lite": { "name": "gemini-3.5-flash-lite", "limit": { "context": 128000, "output": 8192 } },
+        "@cf/openai/gpt-oss-120b": { "name": "@cf/openai/gpt-oss-120b", "limit": { "context": 128000, "output": 8192 } }
+      }
+    }
+  },
+  "model": "kota/@@MODEL@@",
+  // Nothing may wait for a click: a permission card nobody answers stops a seat, and a click is steering.
+  // "*" covers every tool; the keys after it are listed so that a reader can see each one.
+  "permission": {
+    "*": "allow",
+    "edit": "allow",
+    "bash": "allow",
+    "webfetch": "allow",
+    "external_directory": "allow",
+    "doom_loop": "allow",
+    // By default a read of an .env file asks; the result repository may hold one.
+    "read": { "*": "allow", "*.env": "allow", "*.env.*": "allow" },
+    // The question tool would wait for a human. Seats ask each other in the room instead.
+    "question": "deny"
+  }
+}
