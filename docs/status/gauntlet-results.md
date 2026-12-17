@@ -3,7 +3,7 @@
 Fill this in after running the tests in `docs/status/gauntlet-howto.md`. Commit it. It is the input to Gate G1
 (`docs/09-DECISIONS-AND-RISKS.md`) and to patch P-B07 (the `Model:` and `Fallbacks:` lines in the mandates).
 
-Run date: __________   Proxy models at the time: `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`
+Run date: 2026-12-17   Proxy models at the time: `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`
 
 ## 1. Results table
 
@@ -13,9 +13,9 @@ model; rerun before relying on it). Paste the automatic columns from
 
 | Model | T1 tool call | T2a loop (auto) | T4 context | T5 rate | T7 memory | T2 loop in OpenCode | T3 in Band | T6 hand-off | Result file | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `@cf/openai/gpt-oss-120b` | | | | | | | | | | |
-| `gemini-3.5-flash-lite` | | | | | | | | | | |
-| `gemini-3.1-flash-lite` | | | | | | | | | | |
+| `@cf/openai/gpt-oss-120b` | 2 | 2 | 2 | 2 | 2 | 1 | - | - | | T4 31 s. T2: green, tests untouched, about 11 tool calls, 2 of them malformed `bash` calls (with a `timeout` argument), recovered. 6.4k to 8.4k prompt tokens per step. |
+| `gemini-3.5-flash-lite` | 2 | 2* | 2 | 2 | 2 | 2 | - | - | | T4 2 s. T2a tainted on both runs: 1 answer from `gemini-3.1-flash-lite`, cause not yet known. T2: 5 tool calls, green, tests untouched, but no test run after the edit and the last reply was empty (0 completion tokens). |
+| `gemini-3.1-flash-lite` | 2 | 2 | 2 | 2 | 2 | - | - | - | | T4 4 s. The first T7 run scored 0 on a 180 s request timeout; the rerun scored 2. |
 
 Raw numbers worth copying into the notes column (they go into `FACTORY.md` later): T4 obligations correct out of
 40, T5 median latency, number of requests the T2 run needed, which tests were tainted and why.
@@ -52,6 +52,8 @@ Tick one, after the table is filled. This follows the playbook's section 4.4.
 - [ ] Only mid-quality models (T1 = 2 but T2 or T2a = 1 everywhere) -> free pool for lead, critic and specialist;
       put a paid cheap model on the builder if possible; fold the specialist into the builder (four seats).
 - [ ] No model passes T1 and T2a -> stop. Decide on a few dollars of credit or ask the organizers whether credits exist.
+
+Status 2026-12-17: `@cf/openai/gpt-oss-120b` meets the condition of the first box (T1 = 2, T2a = 2, T2 = 1). Not ticked yet.
 
 Decision: ______________________   Decided by: __________   Date and time: __________
 
