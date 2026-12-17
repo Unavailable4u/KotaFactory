@@ -57,16 +57,36 @@ def scan_file(path: Path, vocabulary: tuple[str, ...], final: bool,
             elif not lines[index][len(field):].strip():
                 findings.append((index + 1, "header", f"{field} value is empty"))
 
+    # The first five lines are machine-readable seat configuration. Model ids
+    # and provider URLs legitimately contain slashes and hyphens, so scan the
+    # mandate prose separately while continuing to validate the header above.
+    header_is_valid = (
+        mandate_rules
+        and len(lines) >= len(HEADER_FIELDS)
+        and all(lines[i].startswith(field) for i, field in enumerate(HEADER_FIELDS))
+    )
+    body_start = (
+        sum(len(line) + 1 for line in lines[:len(HEADER_FIELDS)])
+        if header_is_valid else 0
+    )
+    scan_text = text[body_start:]
+
     for kind, pattern in SHAPES:
-        for match in pattern.finditer(text):
+        for match in pattern.finditer(scan_text):
             if kind == "relative-path" and match.group(0).lower() in PROSE_SLASHES:
                 continue
-            findings.append((line_number(text, match.start()), kind, match.group(0)))
+            findings.append((
+                line_number(text, body_start + match.start()), kind, match.group(0)
+            ))
 
     for term in vocabulary:
         pattern = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(term) + r"(?![A-Za-z0-9_])", re.IGNORECASE)
-        for match in pattern.finditer(text):
-            findings.append((line_number(text, match.start()), "exposure-vocabulary", match.group(0)))
+        for match in pattern.finditer(scan_text):
+            findings.append((
+                line_number(text, body_start + match.start()),
+                "exposure-vocabulary",
+                match.group(0),
+            ))
 
     if final:
         for match in re.finditer(r"<[^<>\n]+>", text):

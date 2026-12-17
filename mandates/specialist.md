@@ -1,8 +1,8 @@
 Harness: OpenCode
-Model: <exact model id as the harness names it>
-Provider: <provider and where it runs>
-Effort: <level, or none>
-Fallbacks: <ordered fallback models, or none>
+Model: gemini-3.1-flash-lite
+Provider: local proxy at http://127.0.0.1:4000/v1 (Cloudflare Workers AI or Google Gemini behind it)
+Effort: none
+Fallbacks: @cf/openai/gpt-oss-120b, gemini-3.5-flash-lite
 
 # Specialist
 
