@@ -1,0 +1,51 @@
+{
+  "_comment": "Edit this file, not the generator. Public model names equal real model ids so the Model line in a mandate is truthful. A model is exposed only if the key report shows a live key, a passing tool call and a large enough request. Names only: no keys, no account ids.",
+  "listen": {"host": "127.0.0.1", "port": 4000},
+  "master_key": "local-seat-key",
+  "agent_min_request_tokens": 20000,
+  "require_tool_call": true,
+  "router": {
+    "routing_strategy": "usage-based-routing-v2",
+    "num_retries": 2,
+    "retry_after": 2,
+    "cooldown_time": 120,
+    "timeout": 180
+  },
+  "models": {
+    "@cf/openai/gpt-oss-120b": {
+      "provider": "cloudflare",
+      "note": "Strongest open model that passed. 10,000 Neurons a day per account: about 15 steps of 20k tokens per account per day.",
+      "fallbacks": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+      "context_window_fallbacks": ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    },
+    "gemini-3.5-flash-lite": {
+      "provider": "gemini",
+      "note": "Volume workhorse: 15 requests a minute and 500 a day per Google project (AI Studio table, 17 Dec 2026), about 6 projects.",
+      "rpm": 14,
+      "tpm": 240000,
+      "inherit_keys_from": "gemini-flash-lite-latest",
+      "fallbacks": ["gemini-3.1-flash-lite", "@cf/openai/gpt-oss-120b"]
+    },
+    "gemini-3.1-flash-lite": {
+      "provider": "gemini",
+      "note": "Second Flash Lite generation: its own 15 per minute and 500 per day per project, so it doubles the Gemini capacity.",
+      "rpm": 14,
+      "tpm": 240000,
+      "inherit_keys_from": "gemini-flash-lite-latest",
+      "fallbacks": ["gemini-3.5-flash-lite", "@cf/openai/gpt-oss-120b"]
+    },
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": {
+      "provider": "cloudflare",
+      "small": true,
+      "note": "Context window 24k: only for small tasks."
+    },
+    "openai/gpt-oss-120b": {"provider": "groq", "small": true, "note": "Groq free plan refuses requests over about 5k tokens."},
+    "openai/gpt-oss-20b": {"provider": "groq", "small": true, "note": "Groq free plan refuses requests over about 5k tokens."},
+    "qwen/qwen3.8-27b": {"provider": "groq", "small": true, "note": "Groq free plan refuses requests over about 5k tokens."}
+  },
+  "provider_litellm": {
+    "cloudflare": {"prefix": "openai/", "key_env": "token", "base_env_prefix": "KOTA_CF_BASE_"},
+    "gemini": {"prefix": "gemini/", "key_env": "key"},
+    "groq": {"prefix": "groq/", "key_env": "key"}
+  }
+}

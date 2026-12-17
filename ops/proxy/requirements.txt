@@ -1,0 +1,4 @@
+# Pinned for P-A03. Verified 17 Dec 2026 on Python 3.12 (see docs/platform/proxy.md for what was checked).
+# a2a-sdk is listed on purpose: litellm 1.114.0 imports it at startup but the proxy extra does not pull it in.
+litellm[proxy]==1.114.0
+a2a-sdk==1.4.1
