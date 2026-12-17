@@ -1,0 +1,81 @@
+# Gauntlet results and seat assignment
+
+Fill this in after running the tests in `docs/status/gauntlet-howto.md`. Commit it. It is the input to Gate G1
+(`docs/09-DECISIONS-AND-RISKS.md`) and to patch P-B07 (the `Model:` and `Fallbacks:` lines in the mandates).
+
+Run date: __________   Proxy models at the time: `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`
+
+## 1. Results table
+
+Scores are 0 to 2 (2 pass, 1 weak, 0 fail), `-` = not run, `*` = tainted (part of the test was answered by a fallback
+model; rerun before relying on it). Paste the automatic columns from
+`python3 ops/gauntlet/summarize.py`, then add T2, T3 and T6 by hand.
+
+| Model | T1 tool call | T2a loop (auto) | T4 context | T5 rate | T7 memory | T2 loop in OpenCode | T3 in Band | T6 hand-off | Result file | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `@cf/openai/gpt-oss-120b` | | | | | | | | | | |
+| `gemini-3.5-flash-lite` | | | | | | | | | | |
+| `gemini-3.1-flash-lite` | | | | | | | | | | |
+
+Raw numbers worth copying into the notes column (they go into `FACTORY.md` later): T4 obligations correct out of
+40, T5 median latency, number of requests the T2 run needed, which tests were tainted and why.
+
+Reading the columns: **T1 and T2a/T2** decide whether a model may write or verify code at all. **T4 and T7** decide
+whether it can plan and hand off from a long, rule-heavy conversation. **T5** says whether it survives five seats
+talking at once. **T3 and T6** say whether it works in the room.
+
+## 2. Decision rubric per seat
+
+A model qualifies for a seat when every "must" in its row is met. Models are ranked inside a seat by the sum of the
+listed columns, then by T5, then by whichever pool has the most free capacity today.
+
+| Seat | Must | Prefer | Out if |
+|---|---|---|---|
+| lead (plans, routes, accepts) | T4 at least 1, T7 = 2, T6 at least 1 | T4 = 2; long context window | T7 below 2: it forgets its own rules |
+| builder (writes the code) | T1 = 2, T2a and T2 both at least 1, T3 at least 1, T5 at least 1 | T2 = 2 with few tool calls | T1 or T2 or T2a = 0 |
+| verifier (tests, runs the checks) | T1 = 2, T2a at least 1, T5 at least 1 | its own key pool, different from the builder's | T1 or T2a = 0 |
+| critic (reviews and attacks) | T4 at least 1, T7 at least 1 | a different model family from the builder | T7 = 0 |
+| specialist (optional, one module) | the builder's "must" row | only if daily limits allow another heavy seat | as builder |
+
+Families available today: Google Gemini (two ids) and the open gpt-oss model on Cloudflare. Builder and critic
+must come from different families, so one of them is gpt-oss and the other is Gemini.
+
+Daily capacity still applies: `@cf/openai/gpt-oss-120b` allows about 15 steps of 20,000 tokens per account per
+day (12 accounts), and each Gemini id allows 500 requests per project per day (6 projects). A seat that would use
+more than its pool holds in a run needs a fallback, written in its `Fallbacks:` line.
+
+## 3. Gate G1 (can free models carry agents?)
+
+Tick one, after the table is filled. This follows the playbook's section 4.4.
+
+- [ ] At least one model scores 2 on T1 and at least 1 on T2a and T2 -> build the free-pool plan and continue.
+- [ ] Only mid-quality models (T1 = 2 but T2 or T2a = 1 everywhere) -> free pool for lead, critic and specialist;
+      put a paid cheap model on the builder if possible; fold the specialist into the builder (four seats).
+- [ ] No model passes T1 and T2a -> stop. Decide on a few dollars of credit or ask the organizers whether credits exist.
+
+Decision: ______________________   Decided by: __________   Date and time: __________
+
+Reasons (two or three lines, with the numbers that decided it):
+
+## 4. Seat-to-model assignment
+
+Write the **exact public model names** from the proxy. These are the lines P-B07 copies into the mandates.
+The `Fallbacks:` line lists the models the proxy tries when the first one's keys fail, in order
+(`ops/proxy/policy.json` holds the order; change it there if the assignment needs a different one).
+
+| Seat | `Model:` | `Provider:` | `Effort:` | `Fallbacks:` | Why (scores) |
+|---|---|---|---|---|---|
+| lead | | | | | |
+| builder | | | | | |
+| verifier | | | | | |
+| critic | | | | | |
+| specialist (or "folded into builder") | | | | | |
+
+Provider line to use for every proxy model: `local proxy at http://127.0.0.1:4000/v1 (Cloudflare Workers AI or Google Gemini behind it)`.
+
+After filling this in:
+
+1. Tell Member B the table in section 4 (P-B07 depends on it).
+2. If a seat needs a model that is not exposed, or a different fallback order, edit `ops/proxy/policy.json`,
+   run `ops/proxy/gen_config.py`, restart the proxy and rerun `ops/proxy/status.sh`.
+3. Re-run the automatic tests for any model whose results were tainted.
