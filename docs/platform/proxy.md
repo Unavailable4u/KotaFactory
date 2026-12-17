@@ -24,9 +24,9 @@ real model ids, so the `Model:` line in a mandate is true.
 
 | Public model name | Keys | Role | Fallbacks (in order) |
 |---|---:|---|---|
-| `@cf/openai/gpt-oss-120b` | 12 accounts | hardest steps; about 15 steps of 20k tokens per account per day | `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` (also when a request is too long for it) |
+| `@cf/openai/gpt-oss-120b` | 12 accounts | hardest steps; about 15 steps of 20k tokens per account per day | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` (also when a request is too long for it) |
 | `gemini-3.5-flash-lite` | 6 projects | volume: 15 requests a minute and 500 a day per project | `gemini-3.1-flash-lite`, `@cf/openai/gpt-oss-120b` |
-| `gemini-3.1-flash-lite` | 6 projects | volume, its own quota | `gemini-3.5-flash-lite`, `@cf/openai/gpt-oss-120b` |
+| `gemini-3.1-flash-lite` | 6 projects | volume, its own quota | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` |
 
 Left out on purpose: Groq (the free plan refuses requests above about 5k tokens, so it cannot carry an agent),
 Cloudflare Llama (24k context) and Cloudflare Qwen coder (no tool calls), OpenRouter (the free models are gone),
@@ -111,7 +111,7 @@ print environment variables or read `~/kota-secrets`.
 ## Reading the usage log
 
 Ok lines carry `finish` (the provider's finish reason) and `tool_calls` (a count). An empty answer with
-`finish` = `MALFORMED_FUNCTION_CALL` is a tool call the model wrote wrongly. Restart the proxy after updating
+`finish` = `MALFORMED_RESPONSE` or `MALFORMED_FUNCTION_CALL` is an answer the provider could not read. Restart the proxy after updating
 `kota_usage.py`.
 
 ```bash
