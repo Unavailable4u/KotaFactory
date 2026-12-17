@@ -5,6 +5,7 @@ Ledger version:
 Previous verdict file:
 Date and time:
 Seat:
+Overall result: PASS or FAIL
 
 ## Results
 
