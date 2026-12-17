@@ -5,7 +5,8 @@ Writes to the file named by the environment variable KOTA_PROXY_USAGE_LOG
 (run_proxy.py sets it to $KOTA_RUNS/<RUN_LABEL>/proxy-usage.jsonl).
 
 Fields: ts (UTC), model (public name that was tried), deployment (provider-index, not the key),
-status (ok or error), prompt_tokens, completion_tokens, latency_ms, http (status code on error),
+status (ok or error), prompt_tokens, completion_tokens, latency_ms, finish (on ok: the provider's finish
+reason), tool_calls (on ok: how many the answer held), http (status code on error),
 error (exception class name on error). A request that falls back shows as one or more error lines
 followed by one ok line under another model name.
 """
@@ -39,6 +40,20 @@ def _fields(kwargs, start_time, end_time) -> dict:
     }
 
 
+def _finish(response_obj) -> dict:
+    """How the model ended its answer. A provider's own reason (such as MALFORMED_FUNCTION_CALL, which
+    LiteLLM renames to "stop") wins over the translated one. A name and a count only, never content."""
+    try:
+        choice = response_obj.choices[0]
+        extra = getattr(choice, "provider_specific_fields", None) or {}
+        return {
+            "finish": extra.get("native_finish_reason") or choice.finish_reason,
+            "tool_calls": len(choice.message.tool_calls or []),
+        }
+    except Exception:  # noqa: BLE001 - logging must never break a request
+        return {}
+
+
 class KotaUsage(CustomLogger):
     def _write(self, row: dict) -> None:
         path = os.environ.get("KOTA_PROXY_USAGE_LOG")
@@ -57,6 +72,7 @@ class KotaUsage(CustomLogger):
     async def async_log_success_event(self, kwargs, response_obj, start_time, end_time):
         row = _fields(kwargs, start_time, end_time)
         row["status"] = "ok"
+        row.update(_finish(response_obj))
         if row["prompt_tokens"] is None:
             usage = getattr(response_obj, "usage", None)
             row["prompt_tokens"] = getattr(usage, "prompt_tokens", None)

@@ -282,8 +282,8 @@ def main() -> int:
         check(len(rows) >= 18, "usage log has a line per attempt", str(len(rows)))
         good = [r for r in rows if r.get("status") == "ok" and r.get("model") == "gemini-3.5-flash-lite"]
         check(bool(good) and all(r.get("prompt_tokens") == 11 and r.get("completion_tokens") == 2 and r.get("deployment", "").startswith("gemini-")
-                                 and r.get("latency_ms") is not None and r.get("ts") for r in good),
-              "ok lines carry model, deployment, token counts, latency, time")
+                                 and r.get("latency_ms") is not None and r.get("ts") and r.get("finish") for r in good),
+              "ok lines carry model, deployment, token counts, latency, time, finish reason")
         check(any(r.get("status") == "error" and r.get("http") == 429 for r in rows), "the 429 attempts are logged as errors")
         blob = logf.read_text()
         check(PROMPT_MARKER not in blob and not any(v in blob for v in values.values()), "usage log holds no prompt text and no key value")

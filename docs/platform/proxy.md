@@ -110,6 +110,10 @@ print environment variables or read `~/kota-secrets`.
 
 ## Reading the usage log
 
+Ok lines carry `finish` (the provider's finish reason) and `tool_calls` (a count). An empty answer with
+`finish` = `MALFORMED_FUNCTION_CALL` is a tool call the model wrote wrongly. Restart the proxy after updating
+`kota_usage.py`.
+
 ```bash
 python ops/proxy/usage_report.py                 # per model: ok, errors, tokens, mean latency
 python ops/proxy/usage_report.py --md            # same, as a Markdown table for FACTORY.md
