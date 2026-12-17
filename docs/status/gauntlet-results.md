@@ -13,9 +13,9 @@ model; rerun before relying on it). Paste the automatic columns from
 
 | Model | T1 tool call | T2a loop (auto) | T4 context | T5 rate | T7 memory | T2 loop in OpenCode | T3 in Band | T6 hand-off | Result file | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `@cf/openai/gpt-oss-120b` | 2 | 2 | 2 | 2 | 2 | 1 | - | - | | T4 31 s. T2: green, tests untouched, about 11 tool calls, 2 of them malformed `bash` calls (with a `timeout` argument), recovered. 6.4k to 8.4k prompt tokens per step. |
-| `gemini-3.5-flash-lite` | 2 | 2* | 2 | 2 | 2 | 0 | - | - | | T4 2 s. T2a tainted on both runs: one request got HTTP 500 and was answered by `gemini-3.1-flash-lite`. T2: 5 OpenCode runs, all ended on an empty reply; tests green in 3, red in 2. Last 3 runs ended with `MALFORMED_RESPONSE` (2) and an empty `STOP` (1). Scored 0; moved to last in the fallback order. |
-| `gemini-3.1-flash-lite` | 2 | 2 | 2 | 2 | 2 | 1 | - | - | | T4 4 s. The first T7 run scored 0 on a 180 s request timeout; the rerun scored 2. T2: green, tests untouched, tests run after every change, 10 tool calls (3 were todo list updates), none malformed. |
+| `@cf/openai/gpt-oss-120b` | 2 | 2 | 2 | 2 | 2 | 1 | 1 | - | | T4 31 s. T2: green, tests untouched, about 11 tool calls, 2 of them malformed `bash` calls (with a `timeout` argument), recovered. 6.4k to 8.4k prompt tokens per step. T3 (Band): green, tests untouched, 10 tool calls (score 1: more than 8), 12 requests in 43 s, all answered by gpt-oss itself (no fallback, no errors), prompts of 17.5k to 19.4k tokens accepted, no permission card, the seat answered in the room. T6 not run: only the lead seat needs it. |
+| `gemini-3.5-flash-lite` | 2 | 2* | 2 | 2 | 2 | 0 | - | - | | T4 2 s. T2a tainted on both runs: one request got HTTP 500 and was answered by `gemini-3.1-flash-lite`. T2: 5 OpenCode runs, all ended on an empty reply; tests green in 3, red in 2. Last 3 runs ended with `MALFORMED_RESPONSE` (2) and an empty `STOP` (1). Scored 0; moved to last in the fallback order. T3 and T6 not run. |
+| `gemini-3.1-flash-lite` | 2 | 2 | 2 | 2 | 2 | 1 | 1 | 2 | | T4 4 s. The first T7 run scored 0 on a 180 s request timeout; the rerun scored 2. T2: green, tests untouched, tests run after every change, 10 tool calls (3 were todo list updates), none malformed. T3 (Band): green, tests untouched, 13 tool calls (score 1: more than 8), 11 requests in 24 s, no errors, no fallback, prompts of 21.2k to 23.5k tokens; no permission card reported. T6 (alpha and beta in Band, same model): the `@beta` message, the `@alpha` reply and the final report all arrived in the room, no human message after the task, 2 minutes in total; 33 requests (26 tool calls over both seats), all answered by this model, no errors, prompts of 21.2k to 25.5k tokens; 2 requests ended empty (0 completion tokens) and the run still finished. |
 
 Raw numbers worth copying into the notes column (they go into `FACTORY.md` later): T4 obligations correct out of
 40, T5 median latency, number of requests the T2 run needed, which tests were tainted and why.
@@ -48,16 +48,20 @@ more than its pool holds in a run needs a fallback, written in its `Fallbacks:` 
 
 Tick one, after the table is filled. This follows the playbook's section 4.4.
 
-- [ ] At least one model scores 2 on T1 and at least 1 on T2a and T2 -> build the free-pool plan and continue.
+- [x] At least one model scores 2 on T1 and at least 1 on T2a and T2 -> build the free-pool plan and continue.
 - [ ] Only mid-quality models (T1 = 2 but T2 or T2a = 1 everywhere) -> free pool for lead, critic and specialist;
       put a paid cheap model on the builder if possible; fold the specialist into the builder (four seats).
 - [ ] No model passes T1 and T2a -> stop. Decide on a few dollars of credit or ask the organizers whether credits exist.
 
-Status 2026-12-17: `@cf/openai/gpt-oss-120b` and `gemini-3.1-flash-lite` meet the condition of the first box (T1 = 2, T2a = 2, T2 = 1). Not ticked yet.
+Status 2026-12-17: `@cf/openai/gpt-oss-120b` and `gemini-3.1-flash-lite` meet the condition of the first box (T1 = 2, T2a = 2, T2 = 1, T3 = 1). The box is ticked; the decision line below is for both of us to fill in.
 
 Decision: ______________________   Decided by: __________   Date and time: __________
 
 Reasons (two or three lines, with the numbers that decided it):
+
+- Two models pass tool calling and the edit loop through the proxy and inside Band (T1 = 2, T2a = 2, T2 = 1, T3 = 1), with prompts of 17k to 25k tokens accepted and no error in the 12-request and 33-request Band runs. `gemini-3.1-flash-lite` also passed the two-seat hand-off (T6 = 2).
+- Capacity is the limit, not quality: `@cf/openai/gpt-oss-120b` holds about 3.6M tokens a day (12 accounts), roughly 180 steps of 20k tokens, and one T3 run used 12 of them. The Gemini pools are larger (500 requests a day per project, 6 projects, two ids), so the heaviest seats go there.
+- `gemini-3.5-flash-lite` failed T2 (0) and stays the last fallback only.
 
 ## 4. Seat-to-model assignment
 
@@ -67,13 +71,19 @@ The `Fallbacks:` line lists the models the proxy tries when the first one's keys
 
 | Seat | `Model:` | `Provider:` | `Effort:` | `Fallbacks:` | Why (scores) |
 |---|---|---|---|---|---|
-| lead | | | | | |
-| builder | | | | | |
-| verifier | | | | | |
-| critic | | | | | |
-| specialist (or "folded into builder") | | | | | |
+| lead | `gemini-3.1-flash-lite` | proxy line below | none | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` | T4 2, T7 2, T6 2 (the only model run on T6) |
+| builder | `gemini-3.1-flash-lite` | proxy line below | none | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` | T1 2, T2a 2, T2 1, T3 1, T5 2. The heaviest seat gets the largest pool; gpt-oss scored the same but holds only about 180 big steps a day |
+| verifier | `@cf/openai/gpt-oss-120b` | proxy line below | none | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | T1 2, T2a 2, T5 2. A pool different from the builder's (rubric preference); it needs few steps |
+| critic | `@cf/openai/gpt-oss-120b` | proxy line below | none | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | T4 2, T7 2. A different family from the builder (rubric rule) |
+| specialist (or "folded into builder") | folded into builder | | | | No spare capacity for a fifth heavy seat; revisit after the toy run if usage is lower than expected |
 
 Provider line to use for every proxy model: `local proxy at http://127.0.0.1:4000/v1 (Cloudflare Workers AI or Google Gemini behind it)`.
+
+Notes on this assignment:
+
+- Lead and builder share the `gemini-3.1-flash-lite` pool; measure its use in the toy run.
+- The key probe saw 23k tokens as the largest request `@cf/openai/gpt-oss-120b` accepted, and Band prompts already reach 19k. When a gpt-oss seat outgrows what Cloudflare takes, the proxy sends the request to `gemini-3.1-flash-lite` (context-window fallback in `ops/proxy/policy.json`), so a long verifier or critic session may end up on Gemini. Check the usage log after the toy run.
+- `gemini-3.5-flash-lite` is not assigned to any seat: T2 = 0 and its T2a score is tainted.
 
 After filling this in:
 

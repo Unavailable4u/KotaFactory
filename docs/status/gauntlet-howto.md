@@ -213,7 +213,7 @@ Task message, sent to `alpha` in the room (nothing else from you afterwards):
 > name and an exclamation mark, and a file named test_greet.py with two tests for it. Beta writes the files.
 > Alpha runs the tests and reports in the room.
 
-Wait up to ten minutes, then check: `ls` shows both files, `python3 -m unittest -q` is green, and the room shows an
+Wait up to ten minutes, then check: `ls` shows both files, `python3 -m unittest -q test_greet` is green (a plain `python3 -m unittest -q` also runs the `shop_math` tests in the same folder, which stay red), and the room shows an
 `@beta` message from alpha, an `@alpha` message from beta, and a final report from alpha.
 
 | Score | What happened |
