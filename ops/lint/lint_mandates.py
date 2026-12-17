@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 DEFAULT_KICKOFF = Path("~/kota/starfield-buildathon-2026")
+EVIDENCE_TEMPLATES = Path(__file__).resolve().parents[2] / "templates" / "evidence"
 MIN_WORDS = 250
 MAX_WORDS = 520
 HEADER_FIELDS = ("Harness:", "Model:", "Provider:", "Effort:", "Fallbacks:")
@@ -43,16 +44,18 @@ def line_number(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
-def scan_file(path: Path, vocabulary: tuple[str, ...], final: bool) -> list[tuple[int, str, str]]:
+def scan_file(path: Path, vocabulary: tuple[str, ...], final: bool,
+              mandate_rules: bool = True) -> list[tuple[int, str, str]]:
     text = path.read_text(encoding="utf-8")
     findings: list[tuple[int, str, str]] = []
     lines = text.splitlines()
 
-    for index, field in enumerate(HEADER_FIELDS):
-        if index >= len(lines) or not lines[index].startswith(field):
-            findings.append((index + 1, "header", field))
-        elif not lines[index][len(field):].strip():
-            findings.append((index + 1, "header", f"{field} value is empty"))
+    if mandate_rules:
+        for index, field in enumerate(HEADER_FIELDS):
+            if index >= len(lines) or not lines[index].startswith(field):
+                findings.append((index + 1, "header", field))
+            elif not lines[index][len(field):].strip():
+                findings.append((index + 1, "header", f"{field} value is empty"))
 
     for kind, pattern in SHAPES:
         for match in pattern.finditer(text):
@@ -69,9 +72,10 @@ def scan_file(path: Path, vocabulary: tuple[str, ...], final: bool) -> list[tupl
         for match in re.finditer(r"<[^<>\n]+>", text):
             findings.append((line_number(text, match.start()), "placeholder", match.group(0)))
 
-    words = len(text.split())
-    if not MIN_WORDS <= words <= MAX_WORDS:
-        findings.append((1, "word-count", str(words)))
+    if mandate_rules:
+        words = len(text.split())
+        if not MIN_WORDS <= words <= MAX_WORDS:
+            findings.append((1, "word-count", str(words)))
 
     ordered = sorted(
         (item[0], item[1], item[2].lower(), item) for item in set(findings)
@@ -102,16 +106,18 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
+    mandate_rules = mandate_dir != EVIDENCE_TEMPLATES.resolve()
     count = 0
     for path in files:
-        for line, kind, term in scan_file(path, vocabulary, args.final):
+        for line, kind, term in scan_file(path, vocabulary, args.final, mandate_rules):
             print(f"{path.name}:{line}: {kind}: {term}")
             count += 1
 
+    label = "mandate" if mandate_rules else "evidence template"
     if count:
-        print(f"FAIL: {count} finding(s) across {len(files)} mandate file(s)")
+        print(f"FAIL: {count} finding(s) across {len(files)} {label} file(s)")
         return 1
-    print(f"PASS: 0 flags across {len(files)} mandate file(s)")
+    print(f"PASS: 0 flags across {len(files)} {label} file(s)")
     return 0
 
 
