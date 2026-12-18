@@ -48,7 +48,8 @@ python3 ~/kota/KotaFactory/ops/proxy/usage_report.py --tail 12
 ```
 
 Pass: lines newer than the timestamp you noted, whose `model` column equals the seat's model
-(`gemini-3.1-flash-lite` for lead, builder and specialist; `@cf/openai/gpt-oss-120b` for verifier and critic),
+(`gemini-3.5-flash-lite` for lead; `gemini-3.1-flash-lite` for builder and specialist; `@cf/openai/gpt-oss-120b`
+for verifier and critic),
 all `"status": "ok"`. The log, not the seat's own words, says which model answered. **Fail:** no new lines
 (the seat bypassed the proxy), or another model name (a fallback answered, or the seat's config was not loaded).
 

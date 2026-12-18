@@ -14,8 +14,12 @@ model; rerun before relying on it). Paste the automatic columns from
 | Model | T1 tool call | T2a loop (auto) | T4 context | T5 rate | T7 memory | T2 loop in OpenCode | T3 in Band | T6 hand-off | Result file | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `@cf/openai/gpt-oss-120b` | 2 | 2 | 2 | 2 | 2 | 1 | 1 | - | | T4 31 s. T2: green, tests untouched, about 11 tool calls, 2 of them malformed `bash` calls (with a `timeout` argument), recovered. 6.4k to 8.4k prompt tokens per step. T3 (Band): green, tests untouched, 10 tool calls (score 1: more than 8), 12 requests in 43 s, all answered by gpt-oss itself (no fallback, no errors), prompts of 17.5k to 19.4k tokens accepted, no permission card, the seat answered in the room. T6 not run: only the lead seat needs it. |
-| `gemini-3.5-flash-lite` | 2 | 2* | 2 | 2 | 2 | 0 | - | - | | T4 2 s. T2a tainted on both runs: one request got HTTP 500 and was answered by `gemini-3.1-flash-lite`. T2: 5 OpenCode runs, all ended on an empty reply; tests green in 3, red in 2. Last 3 runs ended with `MALFORMED_RESPONSE` (2) and an empty `STOP` (1). Scored 0; moved to last in the fallback order. T3 and T6 not run. |
+| `gemini-3.5-flash-lite` | 2 | 2* | 2 | 2 | 2 | 0 | - | 2† | | T4 2 s. T2a tainted on both runs: one request got HTTP 500 and was answered by `gemini-3.1-flash-lite`. T2: 5 OpenCode runs, all ended on an empty reply; tests green in 3, red in 2. Last 3 runs ended with `MALFORMED_RESPONSE` (2) and an empty `STOP` (1). Scored 0; moved to last in the fallback order. T3 and T6 not run. |
 | `gemini-3.1-flash-lite` | 2 | 2 | 2 | 2 | 2 | 1 | 1 | 2 | | T4 4 s. The first T7 run scored 0 on a 180 s request timeout; the rerun scored 2. T2: green, tests untouched, tests run after every change, 10 tool calls (3 were todo list updates), none malformed. T3 (Band): green, tests untouched, 13 tool calls (score 1: more than 8), 11 requests in 24 s, no errors, no fallback, prompts of 21.2k to 23.5k tokens; no permission card reported. T6 (alpha and beta in Band, same model): the `@beta` message, the `@alpha` reply and the final report all arrived in the room, no human message after the task, 2 minutes in total; 33 requests (26 tool calls over both seats), all answered by this model, no errors, prompts of 21.2k to 25.5k tokens; 2 requests ended empty (0 completion tokens) and the run still finished. |
+
+† T6 for `gemini-3.5-flash-lite` was run on 18 Dec 2026 in the lead role with the real seats (builder
+`gemini-3.1-flash-lite`), not as two seats of one model. First attempt 0 (the builder's report was lost, see
+`docs/platform/band-seat-setup.md` section 9), retest with the `band send` rule 2 (about a minute, files and tests green).
 
 Raw numbers worth copying into the notes column (they go into `FACTORY.md` later): T4 obligations correct out of
 40, T5 median latency, number of requests the T2 run needed, which tests were tainted and why.
@@ -61,7 +65,7 @@ Reasons (two or three lines, with the numbers that decided it):
 
 - Two models pass tool calling and the edit loop through the proxy and inside Band (T1 = 2, T2a = 2, T2 = 1, T3 = 1), with prompts of 17k to 25k tokens accepted and no error in the 12-request and 33-request Band runs. `gemini-3.1-flash-lite` also passed the two-seat hand-off (T6 = 2).
 - Capacity is the limit, not quality: `@cf/openai/gpt-oss-120b` holds about 3.6M tokens a day (12 accounts), roughly 180 steps of 20k tokens, and one T3 run used 12 of them. The Gemini pools are larger (500 requests a day per project, 6 projects, two ids), so the heaviest seats go there.
-- `gemini-3.5-flash-lite` failed T2 (0) and stays the last fallback only.
+- `gemini-3.5-flash-lite` failed T2 (0), so it takes no builder or verifier seat. Since 18 Dec 2026 it is the lead's model: the lead's row needs no T2, and `gemini-3.1-flash-lite` kept calling Band's no-reply tool in a loop in the lead seat (`docs/platform/band-seat-setup.md`, section 8), where `gemini-3.5-flash-lite` ended its turns.
 
 ## 4. Seat-to-model assignment
 
@@ -71,7 +75,7 @@ The `Fallbacks:` line lists the models the proxy tries when the first one's keys
 
 | Seat | `Model:` | `Provider:` | `Effort:` | `Fallbacks:` | Why (scores) |
 |---|---|---|---|---|---|
-| lead | `gemini-3.1-flash-lite` | proxy line below | none | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` | T4 2, T7 2, T6 2 (the only model run on T6) |
+| lead | `gemini-3.5-flash-lite` | proxy line below | none | `gemini-3.1-flash-lite`, `@cf/openai/gpt-oss-120b` | T4 2, T7 2, T6 2† (lead role with the real seats, 18 Dec). Moved from `gemini-3.1-flash-lite` on 18 Dec: that model looped on Band's no-reply tool in this seat (170 requests in six minutes); this one needed 7 requests for a hand-off |
 | builder | `gemini-3.1-flash-lite` | proxy line below | none | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` | T1 2, T2a 2, T2 1, T3 1, T5 2. The heaviest seat gets the largest pool; gpt-oss scored the same but holds only about 180 big steps a day |
 | verifier | `@cf/openai/gpt-oss-120b` | proxy line below | none | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | T1 2, T2a 2, T5 2. A pool different from the builder's (rubric preference); it needs few steps |
 | critic | `@cf/openai/gpt-oss-120b` | proxy line below | none | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | T4 2, T7 2. A different family from the builder (rubric rule) |
@@ -81,9 +85,9 @@ Provider line to use for every proxy model: `local proxy at http://127.0.0.1:400
 
 Notes on this assignment:
 
-- Lead and builder share the `gemini-3.1-flash-lite` pool; measure its use in the toy run.
+- The lead uses the `gemini-3.5-flash-lite` pool and the builder the `gemini-3.1-flash-lite` pool, so they no longer share one; measure both in the run.
 - The key probe saw 23k tokens as the largest request `@cf/openai/gpt-oss-120b` accepted, and Band prompts already reach 19k. When a gpt-oss seat outgrows what Cloudflare takes, the proxy sends the request to `gemini-3.1-flash-lite` (context-window fallback in `ops/proxy/policy.json`), so a long verifier or critic session may end up on Gemini. Check the usage log after the toy run.
-- `gemini-3.5-flash-lite` is not assigned to any seat: T2 = 0 and its T2a score is tainted.
+- `gemini-3.5-flash-lite` is the lead's model only: T2 = 0 and its T2a score is tainted, which keeps it away from the builder and the verifier.
 
 After filling this in:
 

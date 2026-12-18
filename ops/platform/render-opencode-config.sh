@@ -24,7 +24,8 @@ SEATS=(lead builder verifier critic specialist)
 DEFAULT_SEAT=builder
 seat_model() {
   case "$1" in
-    lead | builder | specialist) echo "gemini-3.1-flash-lite" ;;
+    lead) echo "gemini-3.5-flash-lite" ;;
+    builder | specialist) echo "gemini-3.1-flash-lite" ;;
     verifier | critic) echo "@cf/openai/gpt-oss-120b" ;;
     *) return 1 ;;
   esac

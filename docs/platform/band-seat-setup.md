@@ -46,17 +46,19 @@ checker may flag it. Smoke item 6 looks for one.
 
 | Seat | Model (from `docs/status/gauntlet-results.md`, section 4) |
 |---|---|
-| lead, builder, specialist | `gemini-3.1-flash-lite` |
+| lead | `gemini-3.5-flash-lite` |
+| builder, specialist | `gemini-3.1-flash-lite` |
 | verifier, critic | `@cf/openai/gpt-oss-120b` |
 
 The table lives in `ops/platform/render-opencode-config.sh`. When the assignment changes, edit it there and run
 `--check`, which also compares the `Model:` line of each mandate (patch P-B07 fills those in; until then
 `--check` warns).
 
-**Open since 18 Dec 2026:** the table above sends the two seats that other seats wake most (lead, builder) to the
-model that cannot end a turn (section 8), and the other model does not have the daily budget for every seat. Do
-not change the table here alone: `docs/status/seat-models.md` and the mandates' `Model:` lines must change with it.
-The decision is recorded in `patches/status/P-A05.md`.
+**Decided on 18 Dec 2026:** the lead moved from `gemini-3.1-flash-lite` to `gemini-3.5-flash-lite`, because the first
+cannot end a turn in the lead seat (section 8); the builder stays on `gemini-3.1-flash-lite` (the largest pool, loops
+bounded by the step cap), and `gpt-oss` does not have the daily budget for more seats. `docs/status/seat-models.md`
+and the mandates' `Model:` lines belong to Member B and must change with this; until they do, `--check` reports a
+mismatch for the lead. The record is in `patches/status/P-A05.md`.
 
 ## 3. Before creating seats (once, in Ubuntu)
 
@@ -164,6 +166,8 @@ else stops it. Band marks those calls "Failed" in the agent's Troubleshoot, Acti
 | builder on `gemini-3.1-flash-lite`, one toy exchange (about five wake-ups) | 44 requests, 38 no-reply calls, ended on its own |
 | lead on `@cf/openai/gpt-oss-120b`, builder still on Gemini | lead 8 requests, no loop, about a minute |
 | lead and builder both on `@cf/openai/gpt-oss-120b` | 10 requests for the whole hand-off, no loop, the Gemini count did not move |
+| lead on `gemini-3.5-flash-lite`, builder on `gpt-oss` | 7 requests for the lead, about a minute, no loop, no stop message, the report reached the person who asked |
+| lead on `gemini-3.5-flash-lite`, builder on `gemini-3.1-flash-lite` (the T6 task) | lead 5 requests, builder 12 requests, no loop; the delivery problem of section 9 appeared instead |
 | verifier and critic on `@cf/openai/gpt-oss-120b` | 6 to 9 requests for the whole smoke task, no loop |
 | `agent.build.steps` of 3 on the lead | three tool calls, then the stop message (posted to the room) |
 
@@ -180,10 +184,11 @@ else stops it. Band marks those calls "Failed" in the agent's Troubleshoot, Acti
   108 requests and 1.1M prompt tokens. So all five seats on `gpt-oss` cannot work for a real run, and Gemini seats
   that loop on every wake-up spend the Gemini budget. Which seat gets which model is therefore open
   (`patches/status/P-A05.md`).
-- Not known: why `gemini-3.1-flash-lite` cannot end the turn; whether `gemini-3.5-flash-lite` can (its gauntlet T2
-  runs "all ended on an empty reply", so it is the first thing to try for the lead; it is not allowed for the builder,
-  T2 = 0) or whether a model setting can; whether the step cap counts per wake-up or per session; how many
-  wake-ups a real run produces.
+- Not known: why `gemini-3.1-flash-lite` cannot end the turn; whether a model setting would fix it; whether the
+  step cap counts per wake-up or per session; how many wake-ups a real run produces. `gemini-3.5-flash-lite` ended
+  its turns in both lead tests (one sample each); it is not allowed for the builder (T2 = 0). The builder stays on
+  `gemini-3.1-flash-lite` and still calls the no-reply tool after it has finished (38 calls in 44 requests over five
+  wake-ups on 18 Dec), bounded by its step cap.
 - Addressing: with the lead on `gpt-oss`, its last message after the builder's answer was addressed to `@builder`
   (the seat that woke it), not to the person who had asked. The dispatch prompts and mandates must name who gets
   the report.
@@ -200,3 +205,32 @@ python3 ~/kota/KotaFactory/ops/platform/session-summary.py ~/<seat>-session.json
 
 It prints steps and tool calls per turn, the most repeated tool and what it returned. The usage log has no seat
 name, so to count one seat's requests, take `usage_report.py` before and after with only that seat busy.
+
+## 9. Delivering messages between seats (the lost report)
+
+**What happened (18 Dec 2026, T6 with the real seats, lead `gemini-3.5-flash-lite`, builder `gemini-3.1-flash-lite`).**
+The lead sent the task to `@builder` with `band send` (Band answered `sent`). The builder wrote both files, ran the
+tests, wrote `@<lead> I have created ...` as its **answer text**, and then called Band's no-reply tool on the lead's
+message with the reason "Work completed and reported to @lead". That tells Band to post no reply, so the text never
+reached the room and the lead was never woken. Ten minutes later the files and green tests were there and nothing
+else. The same seat had delivered earlier replies when it did not call the no-reply tool after them.
+
+**The fix that worked.** Both Instructions tabs got a rule: send every message to another seat with the `band send`
+command through the bash tool, check that the output says `sent`, and never tell Band that a message you answered
+needs no reply. On the retest (11:57) the hand-off went lead, builder, lead, person in about a minute, the files
+and 2 tests were right, and nobody typed anything after the first message. Seen with it: the lead sent the same
+`@builder` message three times, the builder reported twice, the lead reported twice (noise, no harm).
+
+**Plain wording for the mandates and dispatch prompts** (no tool names, so the mandate linter has nothing to flag):
+
+> Send every message to another seat with the band send command through bash. Check that the output says sent.
+> Do not report only in your answer text. Once you have answered or sent something about a message, never tell
+> Band that the message needs no reply.
+
+The mandates and prompts on main do not say this yet (checked 18 Dec). It is Member B's file to change. Until it is
+there, a real run can lose a report the same way, and nobody may repair a hand-off by hand in the judged run.
+
+**Also seen the same day.** Band stops an idle owned agent after 600 seconds (log: "reaper stopped owned runtime ...
+reason=idle"). The next message starts a new session: "Your previous session in this room could not be restored. You
+are continuing it in a new session. You do not remember the earlier conversation", with a short summary only. For a
+run, raise the idle timeout (Settings, Runtime) to its maximum so that no seat forgets its work in the middle.
