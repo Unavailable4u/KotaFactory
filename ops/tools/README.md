@@ -29,6 +29,39 @@ bash ops/tools/test-hooks.sh      # four PASS lines
 The hooks check new commits only. They do not scan history, and they do not check the
 author name or email.
 
+## Leak scanner: the real key values and credential shapes
+
+```bash
+python3 ops/tools/scan-leaks.py --selftest                 # plants synthetic values and proves they are found
+bash ops/tools/scan-leaks.sh toy-01                         # ~/kota-runs/toy-01/result, its history, room*.json in the run folder
+bash ops/tools/scan-leaks.sh ~/kota-runs/toy-01/result ~/Downloads/room.json
+python3 ops/tools/scan-leaks.py PATH...                     # any files or folders
+```
+
+It reads the real values from `~/kota-secrets/keys.env` (`$KOTA_SECRETS/keys.env`, or `--keys FILE`) into memory and
+looks for each one as it was written, JSON-escaped and URL-encoded, in every file under the paths (`.git` is skipped,
+links are not followed). It also looks for the credential shapes of the commit hook and of `harness check`. For a
+folder that is a git repository it scans every commit too, because a key that was committed and then removed is still
+public in the history. Streaming, so a room log of hundreds of megabytes is fine (measured: 295 MB in 8 seconds,
+34 MB of memory).
+
+| Output line | Meaning |
+|---|---|
+| `file:line:column: GEMINI_API_KEY_1 [real value]` | the value of that key is in the file (the column is a byte position, useful in a one-line `room.json`) |
+| `file:line:column: google-api-key [shape]` | something shaped like that credential |
+| `folder [history 85dbe02697]: NAME [real value]` | the value is in that commit; it cannot be removed, so rotate the key |
+
+It never prints a value or the text around it. Exit code 0 is clean, 1 is a finding, 2 means it could not scan (no
+key file, an unreadable file, a `.git` that is not a repository): 2 is never "clean". `--shapes-only` is the explicit
+way to scan without a key file; `--no-history`, `--exclude NAME` and `--min-length N` are in `--help`. Values shorter
+than 16 characters and plain URLs without a user name are not looked for (they would match ordinary text). A real
+value is only found whole: a key a seat printed in part (first or last characters) is not.
+
+`NAME=value` is a finding only in configuration files (`.env`, `.yml`, `.toml`, `.cfg`, `.ini`, `Dockerfile`,
+`Makefile`), as in `harness check`, because in source code and in a room log it is almost always a variable.
+
+If it reports a real value: treat the key as exposed, rotate it, and take it out of `keys.env` and the pool.
+
 ## Context for a chat assistant that cannot see the repository
 
 ```bash
