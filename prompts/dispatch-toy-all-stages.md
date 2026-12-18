@@ -24,3 +24,8 @@ Each handoff pastes the complete task and requirements.
 
 Save wall-clock time: run independent work in parallel, and do not repeat work another seat
 has already verified.
+
+Band messaging:
+Send every message to another seat with the band send command through bash. Check that the output says sent. Do not report only in your answer text. Once you have answered or sent something about a message, never tell Band that the message needs no reply.
+
+Send the final report to Member A (the run host) in the room.

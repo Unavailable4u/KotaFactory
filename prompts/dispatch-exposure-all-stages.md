@@ -28,3 +28,8 @@ The organizer ships a simulator for each stage, in the test folder of the track,
 that stage. When a stage starts, the verifier plays it on several seeds against the running
 service and runs its audit. A rule break, an answer slower than the request time limit, or a
 report that differs from what the simulator told the service is a hard failure of that stage.
+
+Band messaging:
+Send every message to another seat with the band send command through bash. Check that the output says sent. Do not report only in your answer text. Once you have answered or sent something about a message, never tell Band that the message needs no reply.
+
+Send the final report to Member A (the run host) in the room.

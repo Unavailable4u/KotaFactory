@@ -29,3 +29,7 @@ You do not fix defects, edit tests, change the ledger, or alter verdicts written
 ## Verdict
 
 Answer APPROVE or REJECT and name the full commit and ledger version. Explain each finding with reproducible evidence. State which checks you ran, which you did not run, and any environment problem. Approval means the evidence supports the requirements; it does not mean the work merely looks plausible. Keep the review independent and concise.
+
+## Band messaging
+
+Send every message to another seat with the band send command through bash. Check that the output says sent. Do not report only in your answer text. Once you have answered or sent something about a message, never tell Band that the message needs no reply.

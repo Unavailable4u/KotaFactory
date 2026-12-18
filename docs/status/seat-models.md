@@ -9,7 +9,7 @@ remain outside the repository. Effort is `none` for every seat.
 
 | Seat | Model | Key pool | Fallbacks, in order | Gauntlet evidence and reason |
 |---|---|---|---|---|
-| lead | `gemini-3.1-flash-lite` | Google Gemini, 6 projects | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` | T4 2, T7 2, T6 2. The only model tested on the two-seat hand-off. |
+| lead | `gemini-3.5-flash-lite` | Google Gemini, 6 projects | `gemini-3.1-flash-lite`, `@cf/openai/gpt-oss-120b` | T4 2, T7 2, T6 2. Selected after the 18 Dec Band hand-off test showed it ends turns without the `gemini-3.1-flash-lite` no-reply loop. |
 | builder | `gemini-3.1-flash-lite` | Google Gemini, 6 projects | `@cf/openai/gpt-oss-120b`, `gemini-3.5-flash-lite` | T1 2, T2a 2, T2 1, T3 1, T5 2. The largest available pool is assigned to the heaviest seat. |
 | verifier | `@cf/openai/gpt-oss-120b` | Cloudflare Workers AI, 12 accounts | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | T1 2, T2a 2, T5 2. Uses a different pool from the builder. |
 | critic | `@cf/openai/gpt-oss-120b` | Cloudflare Workers AI, 12 accounts | `gemini-3.1-flash-lite`, `gemini-3.5-flash-lite` | T4 2, T7 2. Uses a different model family from the builder. |
@@ -30,6 +30,10 @@ remain outside the repository. Effort is `none` for every seat.
 - The explicit Gemini model ids inherit the live key pool established by
   the key probe. The proxy status check remains the operational confirmation
   that each public model name answers against the real provider.
+
+- The lead uses `gemini-3.5-flash-lite` because the 18 Dec Band test showed
+  that it can finish a hand-off turn; `gemini-3.1-flash-lite` repeatedly
+  called the no-reply tool instead of ending its turn.
 
 ## After the toy run
 
