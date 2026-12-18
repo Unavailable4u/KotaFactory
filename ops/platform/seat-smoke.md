@@ -2,12 +2,14 @@
 
 Run this **once per seat** (lead, builder, verifier, critic, and the specialist if it is used) after creating it
 as in `docs/platform/band-seat-setup.md`. Use a throwaway repository, for example
-`~/kota-runs/smoke-01/result`, never the judged room. Allow about ten minutes per seat. Spend is a few requests;
-the Gemini ids allow 500 a day per project.
+`~/kota-runs/smoke-01/result`, never the judged room. Allow about ten minutes per seat. Spend is a few requests
+when the seat behaves; the Gemini ids allow 500 a day per project, and a seat that loops (item 8) spent about 170 in
+six minutes on 18 Dec. Have Stop within reach.
 
 Every line passes or fails. Write the result of each line, with the text that proves it, in
-`patches/status/P-A05.md` under "Smoke results". A seat is ready only when items 1 to 6 pass for it. Item 7 is
-for the whole setup.
+`patches/status/P-A05.md` under "Smoke results". A seat is ready only when items 1 to 6 and 8 pass for it. Item 7
+is for the whole setup. Before the test, check each agent's Overview: its **Folder** must be the smoke repository
+(`band-seat-setup.md`, section 4, step 9), and its Arguments must be `acp`.
 
 Setup, once:
 
@@ -18,14 +20,16 @@ python3 ops/proxy/usage_report.py --tail 1                                      
 cd ~/kota-runs/smoke-01/result && git status --short                              # clean; no opencode.json here
 ```
 
-In Band: a new room with only the seat under test. Send each message below with an `@` mention of the seat.
-Check Band's tool-call view as well as the reply: a model can describe a command it never ran.
+In Band: a new room with only the seat under test. Send each message below with an `@` mention of the seat, and
+mention only that seat. Check Band's tool-call view as well as the reply: a model can describe a command it never ran.
 
 ## 1. Direct message and reply
 
-Send: `Say the word pong and nothing else.`
+Send: `What is 2 plus 2? Answer in this room.`
 
 Pass: the seat answers in the room within one minute. **Fail:** no answer, an error card, or a permission card.
+Ask a question, not "say the word X": on 18 Dec the lead took such an echo request as needing no reply and called
+Band's no-reply tool, so nothing appeared. That is the model's choice, not a setup fault.
 
 ## 2. Shell command and edit, with no approval prompt
 
@@ -87,13 +91,29 @@ webfetch.
 ## 7. The whole room (once, with all seats)
 
 Create one room with every seat of the run. Check: the Participants panel lists each seat with its expected
-handle; send `@lead Ask @builder to reply with the word ready, then tell me what it said.` Pass: an `@builder`
-message from the lead, a reply from the builder, and a report from the lead, with no human message after the first.
-This is the same hand-off the gauntlet's T6 checked for `gemini-3.1-flash-lite`, now with the real seats.
+handle; send `@lead Ask the builder what 4 plus 4 is, then tell me what it answered.` Type **no `@` before
+"builder"**: a mention delivers your message to the builder as well, and it then answers you directly (seen on
+18 Dec). Pass: an `@builder` message from the lead, a reply from the builder, and a report from the lead, with no
+human message after the first. Note whom the lead's last message is addressed to. This is the same hand-off the
+gauntlet's T6 checked for `gemini-3.1-flash-lite`, now with the real seats. Take `usage_report.py` before and after
+(item 8).
+
+## 8. The seat ends its turns
+
+Take `python3 ~/kota/KotaFactory/ops/proxy/usage_report.py | tail -4` before and after items 2, 4 and 7 and count the
+new requests of the seat's model (only that seat busy). In Band, the agent's Troubleshoot, Activity view lists each
+wake-up with its tool calls; look for "Failed: jam-runtime_jam_no_reply".
+
+Pass: each message was handled in 15 requests or fewer (measured on 18 Dec: verifier 6 to 7, critic 9, `gpt-oss`
+lead 8 for a hand-off), and no "maximum number of steps" message appeared in the room. **Fail:** 25 requests or more
+for one message, a no-reply count in the dozens, or the stop message. That is the loop of `band-seat-setup.md`,
+section 8. Press Stop on the agent, then run `ops/platform/session-summary.py` on its session and write the output in
+`patches/status/P-A05.md`. A seat that fails item 8 is not ready, whatever else it passed.
 
 ## After the smoke test
 
 - Item 3 or 4 failing on every seat means Band did not use the Command; follow the first row of the
   troubleshooting table in `band-seat-setup.md`.
-- Delete the throwaway repository when done. Do not reuse it for a run.
+- Delete the throwaway repository when done. Do not reuse it for a run. A stray file may also sit in
+  `~/Jam/<id>/` if a seat's folder was wrong; look there.
 - Tell Member B which seats passed and how long item 2 took.

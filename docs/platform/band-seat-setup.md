@@ -13,7 +13,10 @@ per seat, in a throwaway repository, never in the judged room.
 | The permission keys (`edit`, `bash`, `webfetch`, `external_directory`, `doom_loop`, `read`, `question`, `"*"`) are accepted; a wrong value is rejected. `enabled_providers: ["kota"]` leaves only the three proxy models in `opencode models` | **Checked**, same way. Docs used: `https://opencode.ai/v1/docs/config` and `https://opencode.ai/v1/docs/permissions`. The pages **without** `v1` describe version 2, which has other key names |
 | A seat started through `bin/opencode-<seat>` talks to the proxy address with the seat's model, runs `bash` with no permission card, sees `GIT_*` in its shell and commits as the seat | **Checked** outside Band, against a stand-in server, for `lead` and `critic`. The other three programs differ only in the seat name and model |
 | The agent form has a **Command** field, default `opencode`, resolved on the PATH inside WSL | **From your spike** (`topology-decision.md`, Band 0.6.3). Band's public docs list no Command field for OpenCode agents (checked 17 Dec), so trust the spike, not the docs |
-| The Command field accepts the absolute path of a program and starts it with Band's own arguments | **Not checked.** Needs Band on the run host. Smoke items 3 and 4 decide |
+| The Command field accepts the absolute path of a program | **Checked** in Band 0.6.3 on 18 Dec 2026 (run on the laptop): all four seats then used their own model (usage log) and committed as `<seat> <seat>@example.invalid`, so the wrapper's `GIT_*` layer reached the seat |
+| The agent form also needs **Arguments** = `acp` | **Checked.** Without it the runtime check fails with "ACP protocol handshake did not become ready within 30s": the wrapper passes no arguments to `opencode`, which then starts its terminal screen. `opencode-<seat> acp` answers an ACP `initialize` with `agentInfo` OpenCode 1.19.6 |
+| `agent.build.steps` stops a seat after that many model steps | **Checked** in Band with a cap of 3: the lead ran three tool calls and posted "I have reached the maximum number of steps allowed for this agent." and what was left. Not checked: whether the count restarts with each wake-up |
+| A seat ends its turn after Band's no-reply tool | **False for `gemini-3.1-flash-lite`**, true so far for `@cf/openai/gpt-oss-120b`; section 8 |
 | The agent form's model list | **Does not load** in the spike, so the Model field stays on "Always follow OpenCode's default" and the seat's own config picks the model |
 | Seats cannot read the keys | **False today** (same Linux user); see section 6 |
 | What a seat does after Band's idle stop (600 seconds without activity, then restarted on the next message; Band docs, under Settings, Runtime, "Stop idle agents after (seconds)") | **Not checked** whether a restarted seat keeps its memory. The spike showed a seat surviving a Band restart |
@@ -27,6 +30,8 @@ two things and then starts OpenCode with whatever arguments Band gave it:
   (`http://127.0.0.1:4000/v1`, the placeholder key `local-seat-key`), the seat's model, every permission allowed.
 - `GIT_AUTHOR_*` and `GIT_COMMITTER_*` = the seat name and `<seat>@example.invalid`. Git uses these before any
   `git config`, so the human's global identity (what the spike's seat used) is not used.
+- `agent.build.steps`, a per-seat cap on model steps per wake-up (the table is in the render script). It is a safety
+  net for the loop in section 8, not a way to end a turn.
 
 OpenCode reads its configuration in this order, later overriding earlier (version 1 docs, confirmed with
 `opencode debug config`): global `~/.config/opencode/opencode.json(c)`, then `OPENCODE_CONFIG`, then the project's
@@ -47,6 +52,11 @@ checker may flag it. Smoke item 6 looks for one.
 The table lives in `ops/platform/render-opencode-config.sh`. When the assignment changes, edit it there and run
 `--check`, which also compares the `Model:` line of each mandate (patch P-B07 fills those in; until then
 `--check` warns).
+
+**Open since 18 Dec 2026:** the table above sends the two seats that other seats wake most (lead, builder) to the
+model that cannot end a turn (section 8), and the other model does not have the daily budget for every seat. Do
+not change the table here alone: `docs/status/seat-models.md` and the mandates' `Model:` lines must change with it.
+The decision is recorded in `patches/status/P-A05.md`.
 
 ## 3. Before creating seats (once, in Ubuntu)
 
@@ -82,13 +92,21 @@ Agents, **New agent**, once per seat (lead, builder, verifier, critic; specialis
 2. **Runtime:** OpenCode. **Where:** This Device.
 3. **Command:** replace `opencode` with the full path from the script's last lines, for example
    `/home/<you>/kota/seats/bin/opencode-lead`.
-4. **Model:** leave "Always follow OpenCode's default" (the model list does not load; the seat's config decides).
-5. **Working directory:** the absolute Linux path of the result repository, `/home/<you>/kota-runs/<label>/result`.
-   Never `/mnt/...` and never a Windows path.
-6. **Advanced:** Approval policy **Allow automatically** (the documented starting value for OpenCode agents).
+4. **Arguments:** `acp`. Leave it empty and the runtime check fails after 30 seconds (section 7).
+5. **Model:** leave "Always follow OpenCode's default" (the model list does not load; the seat's config decides).
+6. **Working directory:** the absolute Linux path of the result repository, `/home/<you>/kota-runs/<label>/result`.
+   Never `/mnt/...` and never a Windows path. **Do not leave it blank:** Band then silently uses a managed folder
+   under `~/Jam/<id>/`, where `git` says "not a git repository" and files land outside the result repository.
+7. **Advanced:** Approval policy **Allow automatically** (the documented starting value for OpenCode agents).
    Leave the Environment allowlist at `PATH`, as in the spike.
-7. Wait for "Runtime check passed", then create the agent. If the check fails after you changed the Command, write
+8. Wait for "Runtime check passed", then create the agent. If the check fails after you changed the Command, write
    down the failing line and go to section 7.
+9. **Check the folder.** Open the agent's Overview: its **Folder** must be the result repository. If it is not, set
+   it under the Runtime tab, **Working directory**, and restart the agent. Do this for every seat; the form
+   does not warn.
+
+An agent you stopped shows **Start** instead of Stop; the room logs "Resumed <seat>". Restart alone does not bring a
+stopped agent back.
 
 ## 5. Put every seat in the room before the first handoff
 
@@ -123,3 +141,62 @@ run `opencode auth logout` for every provider. If you stay on level 1, write it 
 | `--check` says the proxy does not list a model | `bash ops/proxy/status.sh`; the name must match exactly, including `@cf/` |
 | Seat silent after a quiet spell | Band stops an owned OpenCode agent after 600 seconds without activity and restarts it on the next message. Raise the idle timeout under Settings, Runtime for a run, and check item 1 of the smoke test again after a ten minute pause |
 | Blank Band window, model list fails | See "Workarounds to remember on run day" in `topology-decision.md` |
+| Runtime check: "ACP protocol handshake did not become ready within 30s" | **Arguments** is empty. Set it to `acp` (section 4, step 4) |
+| A seat's git commands say "not a git repository", or its files are missing from the result repository | Its Working directory was blank or wrong and Band used `~/Jam/<id>/`. Fix it under the Runtime tab and restart (section 4, step 9) |
+| A seat keeps calling `jam-runtime_jam_no_reply` ("Failed: jam-runtime_jam_no_reply ×14" in Troubleshoot, Activity), one model request every two seconds | Section 8. Press Stop on the agent; the step cap would end it, but at a cost |
+| The room shows "I have reached the maximum number of steps allowed for this agent." | The seat hit its step cap (render script, `seat_steps`): a loop, or honest work that needs more. Look at the turn with `ops/platform/session-summary.py` before raising the number |
+
+## 8. Seats that cannot end a turn (the no-reply loop)
+
+**What happens.** Band gives every seat a tool for messages that need no answer; OpenCode lists it as
+`jam-runtime_jam_no_reply`. Its result is `"Band will not post a reply. End the turn without a final answer."`, so
+the seat is meant to finish with an empty reply. `gemini-3.1-flash-lite` does not: it calls the tool again, with
+reasons such as "Acknowledged." or "Already answered.", one model request about every two seconds, until something
+else stops it. Band marks those calls "Failed" in the agent's Troubleshoot, Activity view.
+
+**Observed on 18 Dec 2026** (Band 0.6.3, OpenCode 1.19.6, run on the laptop; counts from `usage_report.py` and
+`opencode export`):
+
+| What | Result |
+|---|---|
+| lead on `gemini-3.1-flash-lite`, one room hand-off, no cap | about 170 requests in six minutes, 165 no-reply calls, about 7.5M prompt tokens (90% of that day's use of the model). A 429 that sent one request to `gpt-oss` ended it |
+| the same lead, a second hand-off, with an instruction to end the turn after asking | 59 requests, 37 no-reply calls, stopped by hand. **The instruction did not help**; do not put it in the mandates |
+| builder on `gemini-3.1-flash-lite`, one toy exchange (about five wake-ups) | 44 requests, 38 no-reply calls, ended on its own |
+| lead on `@cf/openai/gpt-oss-120b`, builder still on Gemini | lead 8 requests, no loop, about a minute |
+| lead and builder both on `@cf/openai/gpt-oss-120b` | 10 requests for the whole hand-off, no loop, the Gemini count did not move |
+| verifier and critic on `@cf/openai/gpt-oss-120b` | 6 to 9 requests for the whole smoke task, no loop |
+| `agent.build.steps` of 3 on the lead | three tool calls, then the stop message (posted to the room) |
+
+**What it means.**
+
+- The step cap stays in every seat's config as a safety net: values in `seat_steps` of the render script (lead 25,
+  builder and specialist 60, verifier and critic 40). They are first guesses. A cap that stops honest work breaks a
+  hand-off, and in the judged run nobody may repair it by hand, so after the toy run check the turns with
+  `ops/platform/session-summary.py` and keep a margin above the busiest turn.
+- The cap does not fix the loop: every wake-up that needs no reply on a Gemini seat can cost up to the cap in
+  requests (25 to 60 at 25,000 to 45,000 prompt tokens each). Budget, from `ops/proxy/policy.json`: 500 requests per
+  project per day for each Gemini id (6 projects), and for `gpt-oss` about 15 steps of 20,000 tokens per account per
+  day (12 accounts, about 180 steps, about 3.6M tokens). The day's `gpt-oss` use before the toy run ended was
+  108 requests and 1.1M prompt tokens. So all five seats on `gpt-oss` cannot work for a real run, and Gemini seats
+  that loop on every wake-up spend the Gemini budget. Which seat gets which model is therefore open
+  (`patches/status/P-A05.md`).
+- Not known: why `gemini-3.1-flash-lite` cannot end the turn; whether `gemini-3.5-flash-lite` can (its gauntlet T2
+  runs "all ended on an empty reply", so it is the first thing to try for the lead; it is not allowed for the builder,
+  T2 = 0) or whether a model setting can; whether the step cap counts per wake-up or per session; how many
+  wake-ups a real run produces.
+- Addressing: with the lead on `gpt-oss`, its last message after the builder's answer was addressed to `@builder`
+  (the seat that woke it), not to the person who had asked. The dispatch prompts and mandates must name who gets
+  the report.
+
+**Looking at a seat's turns.** Seats share one OpenCode database, and `session list` shows only the sessions of
+the folder you run it from:
+
+```bash
+cd ~/kota-runs/<label>/result
+~/kota/seats/bin/opencode-<seat> db "select id, model, tokens_input, datetime(time_updated/1000,'unixepoch','+6 hours') as local from session order by time_updated desc limit 6"
+~/kota/seats/bin/opencode-<seat> export ses_XXXX > ~/<seat>-session.json     # the id whose model is the seat's
+python3 ~/kota/KotaFactory/ops/platform/session-summary.py ~/<seat>-session.json
+```
+
+It prints steps and tool calls per turn, the most repeated tool and what it returned. The usage log has no seat
+name, so to count one seat's requests, take `usage_report.py` before and after with only that seat busy.

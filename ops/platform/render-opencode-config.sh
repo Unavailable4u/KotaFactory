@@ -8,7 +8,7 @@
 #   bash ops/platform/render-opencode-config.sh --check    change nothing; compare configs, mandates and proxy
 #
 # For each seat it writes, under $KOTA_HOME/seats (default ~/kota/seats):
-#   config/<seat>.jsonc    the seat's OpenCode config (proxy provider, the seat's model, no permission cards)
+#   config/<seat>.jsonc    the seat's OpenCode config (proxy provider, the seat's model, a step cap, no permission cards)
 #   bin/opencode-<seat>    a small program that sets OPENCODE_CONFIG and the seat's git identity, then runs opencode
 # Band's agent form gets the path of that program as its Command (docs/platform/band-seat-setup.md).
 set -euo pipefail
@@ -26,6 +26,18 @@ seat_model() {
   case "$1" in
     lead | builder | specialist) echo "gemini-3.1-flash-lite" ;;
     verifier | critic) echo "@cf/openai/gpt-oss-120b" ;;
+    *) return 1 ;;
+  esac
+}
+# Seat -> step cap (agent.build.steps): the most model steps one wake-up may take before OpenCode forces a text
+# answer. It exists because a seat on gemini-3.1-flash-lite could not end a turn after Band's no-reply tool
+# (docs/platform/band-seat-setup.md, section 8). First guesses, not measured: the lead only coordinates; a hit cap
+# posts a "maximum number of steps" message to the room, so raise a value if a seat's honest work reaches it.
+seat_steps() {
+  case "$1" in
+    lead) echo 25 ;;
+    builder | specialist) echo 60 ;;
+    verifier | critic) echo 40 ;;
     *) return 1 ;;
   esac
 }
@@ -58,10 +70,11 @@ seats_dir="$kota_home/seats"
 global_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 [[ -f "$template" ]] || { echo "render: template not found: $template" >&2; exit 1; }
 
-render_config() { # model -> config text on stdout
+render_config() { # model steps -> config text on stdout
   local text
   text="$(cat "$template")"
   text="${text//@@MODEL@@/$1}"
+  text="${text//@@STEPS@@/$2}"
   text="${text//@@PORT@@/$port}"
   printf '%s\n' "$text"
 }
@@ -102,6 +115,17 @@ if (( do_check )); then
       row FAIL "$seat" "config does not select kota/$model (re-run with --force)"
     else
       row PASS "$seat" "config selects kota/$model"
+    fi
+    steps="$(seat_steps "$seat")"
+    if [[ -f "$cfg" ]]; then
+      have="$(grep -Eo '"steps": *[0-9]+' "$cfg" | head -1 | grep -Eo '[0-9]+' || true)"
+      if [[ -z "$have" ]]; then
+        row FAIL "$seat" "config has no step cap (re-run with --force); a seat that cannot end its turn would run on"
+      elif [[ "$have" != "$steps" ]]; then
+        row WARN "$seat" "step cap is $have, the table says $steps"
+      else
+        row PASS "$seat" "step cap $steps"
+      fi
     fi
     if [[ -x "$bin" ]]; then
       row PASS "$seat" "program $bin"
@@ -162,7 +186,7 @@ fi
 for seat in "${SEATS[@]}"; do
   model="$(seat_model "$seat")"
   cfg="$seats_dir/config/$seat.jsonc"
-  write_file "$cfg" 644 "$(render_config "$model")"
+  write_file "$cfg" 644 "$(render_config "$model" "$(seat_steps "$seat")")"
   # No output on stdout or stderr before the exec: Band talks to the program over its standard streams.
   wrapper="#!/usr/bin/env bash
 # Start OpenCode as the seat \"$seat\": its own config (model, permissions) and its own git identity.
@@ -193,7 +217,7 @@ if (( do_global )); then
       mv -- "$old" "$old.bak-$stamp"
       echo "MOVED  $old -> $old.bak-$stamp"
     done
-    printf '%s\n' "$(render_config "$(seat_model "$DEFAULT_SEAT")")" > "$target"
+    printf '%s\n' "$(render_config "$(seat_model "$DEFAULT_SEAT")" "$(seat_steps "$DEFAULT_SEAT")")" > "$target"
     chmod 644 "$target"
     echo "WROTE  $target (default model of the $DEFAULT_SEAT seat)"
     wrote=$((wrote + 1))

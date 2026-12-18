@@ -1,5 +1,5 @@
 // Seat configuration for OpenCode 1.19.x, one file per seat.
-// Rendered by ops/platform/render-opencode-config.sh: @@MODEL@@ and @@PORT@@ are filled in.
+// Rendered by ops/platform/render-opencode-config.sh: @@MODEL@@, @@PORT@@ and @@STEPS@@ are filled in.
 // OpenCode reads JSONC, so the comments are fine. Key names were checked on 17 Dec 2026 with
 // `opencode debug config` on 1.19.6 and against https://opencode.ai/v1/docs/config and
 // https://opencode.ai/v1/docs/permissions (the "v1" pages; the pages without "v1" describe version 2,
@@ -31,6 +31,12 @@
     }
   },
   "model": "kota/@@MODEL@@",
+  // A hard stop for a seat that cannot end its turn. Band's no-reply tool answers "End the turn without a
+  // final answer", and gemini-3.1-flash-lite kept calling it (one wake-up cost up to 165 requests; see
+  // docs/platform/band-seat-setup.md, section 8). After this many model steps OpenCode takes the tools away and
+  // makes the seat write a text answer, which Band posts to the room. Checked on 18 Dec 2026 with a cap of 3:
+  // three tool calls, then the stop message. The number is per seat (render script); the values are first guesses.
+  "agent": { "build": { "steps": @@STEPS@@ } },
   // Nothing may wait for a click: a permission card nobody answers stops a seat, and a click is steering.
   // "*" covers every tool; the keys after it are listed so that a reader can see each one.
   "permission": {
