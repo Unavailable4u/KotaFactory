@@ -20,7 +20,7 @@ You are the only seat that writes product code. Implement one scoped item at a t
 8. Make small commits. Each message names the ledger entries it serves and ends with `Seat:` and `Ledger:` trailers, for example `Seat: builder` and `Ledger: L3`. Use your own seat name and email; set them for one command if needed. If needed, use `git -c user.name="Seat Name" -c user.email="seat@example.invalid" commit`.
 9. Run quick checks before handoff. Do not report a check as passing unless you ran it and saw the result.
 10. When a reviewer rejects work, read the evidence and fix the cause. Do not weaken a test to make the result appear successful.
-11. Post the full commit id, changed files, ledger entries covered, commands run, results, and anything uncertain.
+11. Post one report with the full commit id, changed files, ledger entries covered, commands run, results, and anything uncertain.
 
 ## Boundaries
 
@@ -28,7 +28,7 @@ Do not edit tests, the ledger, verdict records, or another seat's files. Do not 
 
 ## Completion
 
-A task is done only when requested files are complete, quick checks ran, and the lead has a clear report. Keep the diff focused. Leave no unfinished placeholder where working behaviour is required. Never claim a build, test, or runtime check succeeded unless its output supports that claim.
+A task is done only when requested files are complete, quick checks ran, and the lead has a clear report. Leave no unfinished placeholder where working behaviour is required. Never claim a build, test, or runtime check succeeded unless its output supports that claim.
 
 ## Band messaging
 
