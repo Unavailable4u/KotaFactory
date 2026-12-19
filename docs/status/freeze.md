@@ -1,8 +1,8 @@
 # Mandates freeze
 
-- **Frozen on:** YYYY-MM-DD HH:MM (Asia/Dhaka, UTC+06:00). Fill in when you tag.
-- **Kit commit:** fill in with `git rev-parse --short HEAD` after the commit that adds this file.
-- **Agreed by:** A ____ and B ____ (both must agree before the tag).
+- **Frozen on:** 2026-12-19 11:28 (Asia/Dhaka, UTC+06:00).
+- **Kit commit:** 8ccbb7d
+- **Agreed by:** A S. M. Shuaib Islam Sayad and B Khandakar Ajmal Mahtab.
 
 ## What the freeze rests on
 
@@ -45,7 +45,7 @@ Result on the run host, with the organizer's kickoff repository present (paste t
 `PASS: 0 flags across 5 mandate file(s)`):
 
 ```text
-
+PASS: 0 flags across 5 mandate file(s)
 ```
 
 ## Tag
