@@ -9,6 +9,8 @@
 | `summarize-report.py <report.json\|summary.json\|folder>` | Per stage pass rate, number of failed checks, and the names of the failing test files. `--selftest` checks it |
 | `preflight.sh <label> [--assume-confirmed]` | The go/no-go list before the judged run: PASS, WARN, FAIL or SKIP for 13 checks, ends with `GO` or `NO-GO`, exit code 1 if any FAIL. Reads only; spends a few tiny requests |
 | `post-run.sh <label> [--no-build]` | After the run: `check-all.sh`, `harness check`, the leak scan, then the unchecked items of `docs/11-SUBMISSION-CHECKLIST.md` with what it found. Exit code 1 if any step FAILs |
+| `usage-report.py <label>` | Tokens, requests, 429s, estimated fallbacks, time window and spend from the proxy's `proxy-usage.jsonl`. Writes `usage-report.md` (with a section to paste into `FACTORY.md`) and `usage-report.json` into the run folder. `--selftest` checks it. See `docs/status/usage-howto.md` |
+| `fresh-clone-check.sh <repo-url-or-path> [--skip-run]` | What a judge would get: clones the repository to a new folder and checks the clone (layout, `RUN.md` in every stage, nested `.git`, gitlinks, submodules, symlinks, `harness check`, leak scan, `harness run --all --mode isolated`). Ends `GO` or `NO-GO` with reasons, prints the manual steps. Keeps the clone |
 | `lib.sh` | Shared helpers (paths, colours, `die`). Not run by itself |
 
 ```bash
@@ -78,3 +80,19 @@ and on any `room*.json` in the run folder (FAIL while the scanner, patch P-A08, 
 items of `docs/11-SUBMISSION-CHECKLIST.md`, annotated with what the steps found. Until `README.md`, `FACTORY.md`
 and `room.json` exist, `harness check` lists them; that is expected. `harness usage ... --out <result>/usage.json`
 is not run here because it writes into the repository.
+
+## Fresh-clone check (before you submit)
+
+```bash
+bash ops/run/fresh-clone-check.sh https://github.com/<you>/<result-repo>.git      # the URL you will submit
+bash ops/run/fresh-clone-check.sh ~/kota-runs/final-01/result --skip-run          # quick, from the folder
+```
+
+- Give the **URL you submit**: a local path is cloned from its commits (an uncommitted file is missing from the clone, a
+  commit you did not push is reported), but only the URL proves the push happened.
+- The full run (step 6) builds every stage in Docker and can take a long time; `--skip-run` leaves it out and the end says so.
+- The clone is kept under `/tmp/kota-fresh.*` (or `--work DIR`): follow each `RUN.md` there by hand, open the dashboard
+  at phone and desktop width. Remove the folder yourself when done.
+- A nested `.git` in a stage folder does not survive a clone: it arrives as an empty folder (a "gitlink"). The script reports both
+  the `.git` in your working copy (step 1) and the gitlink in the clone (step 3).
+- Without a key file in `~/kota-secrets` the leak scan checks credential shapes only and says so.
